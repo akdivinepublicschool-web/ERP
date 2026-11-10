@@ -8,6 +8,7 @@
 const dns = require('dns');
 const mongoose = require('mongoose');
 const logger = require('./logger');
+const Notification = require('../models/Notification');
 
 // Ensure SRV records can be queried reliably on Windows environments
 try {
@@ -26,6 +27,13 @@ const connectDB = async () => {
     });
 
     logger.info(`MongoDB Connected: ${conn.connection.host}`);
+
+    // autoIndex is disabled in production, so create the 24-hour notification TTL index explicitly.
+    await Notification.collection.createIndex(
+      { createdAt: 1 },
+      { expireAfterSeconds: 24 * 60 * 60, name: 'notification_createdAt_ttl_24h' }
+    );
+    logger.info('Notification TTL index ready: inbox items expire after 24 hours.');
 
     // Connection events
     mongoose.connection.on('error', (err) => {

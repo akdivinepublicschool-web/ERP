@@ -45,4 +45,8 @@ const notificationSchema = new mongoose.Schema(
   }
 );
 
+// Automatically expire inbox notifications 24 hours after creation.
+// MongoDB's TTL monitor performs the physical deletion in the background.
+notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 24 * 60 * 60 });
+
 module.exports = mongoose.model('Notification', notificationSchema);

@@ -125,9 +125,11 @@ exports.getNotifications = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const skip = (page - 1) * limit;
+    const activeSince = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const activeFilter = { recipient: req.user._id, createdAt: { $gt: activeSince } };
 
-    const count = await Notification.countDocuments({ recipient: req.user._id });
-    const notifications = await Notification.find({ recipient: req.user._id })
+    const count = await Notification.countDocuments(activeFilter);
+    const notifications = await Notification.find(activeFilter)
       .sort({ createdAt: -1 }).skip(skip).limit(limit);
 
     return successResponse(res, {
@@ -141,7 +143,12 @@ exports.getNotifications = async (req, res, next) => {
 
 exports.getUnreadCount = async (req, res, next) => {
   try {
-    const unreadCount = await Notification.countDocuments({ recipient: req.user._id, isRead: false });
+    const activeSince = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const unreadCount = await Notification.countDocuments({
+      recipient: req.user._id,
+      isRead: false,
+      createdAt: { $gt: activeSince },
+    });
     return successResponse(res, { unreadCount }, 'Unread count fetched successfully');
   } catch (error) {
     next(error);
