@@ -433,8 +433,8 @@ const markSelfAttendance = async (req, res, next) => {
     }
 
     // Configured School Location
-    const schoolLat = 26.200266;
-    const schoolLon = 84.540953;
+    const schoolLat = 26.200248;
+    const schoolLon = 84.540954;
     const maxRadius = 200; // meters
 
     const today = getStartOfDay(new Date());
