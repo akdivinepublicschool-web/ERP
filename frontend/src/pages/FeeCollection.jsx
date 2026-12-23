@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+﻿import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import {
@@ -21,12 +21,12 @@ import {
   Layers,
   Coins,
   FileSpreadsheet,
+  FileText,
   Clock,
   Sparkles,
   Users,
   Filter,
   Check,
-  FileText,
   Plus,
   Trash2,
   Tag
@@ -39,6 +39,7 @@ import { useToast } from "../context/ToastContext";
 import { cn } from "../utils/cn";
 import { formatToINR } from "../utils/format";
 import ReceiptPreview from "../components/ui/ReceiptPreview";
+import { useAuth } from "../context/AuthContext";
 
 const academicMonthOrder = [
   'April', 'May', 'June', 'July', 'August', 'September',
@@ -50,12 +51,13 @@ const getFirstUnpaidMonth = (monthlyBreakdown) => {
   const sorted = [...monthlyBreakdown].sort((a, b) => {
     return academicMonthOrder.indexOf(a.month) - academicMonthOrder.indexOf(b.month);
   });
-  return sorted.find((m) => m.status !== "PAID" && m.status !== "EXEMPTED");
+  return sorted.find((m) => m.status === "DUE" || m.status === "PARTIAL");
 };
 
 const FeeCollection = () => {
   const { addToast } = useToast();
   const location = useLocation();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   // Core State variables
@@ -64,6 +66,9 @@ const FeeCollection = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [isPaymentSubmitting, setIsPaymentSubmitting] = useState(false);
+  const paymentSubmissionRef = useRef(false);
+  const paymentAttemptIdRef = useRef(null);
   const [amount, setAmount] = useState("");
   const [paymentMode, setPaymentMode] = useState("CASH");
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
@@ -82,10 +87,7 @@ const FeeCollection = () => {
   const [schoolStats, setSchoolStats] = useState(null);
 
   // Redesign UX State variables
-  const [classSearchQuery, setClassSearchQuery] = useState("");
-  const [isClassDropdownOpen, setIsClassDropdownOpen] = useState(false);
   const [recentStudents, setRecentStudents] = useState([]);
-  const [classFilter, setClassFilter] = useState("ALL"); // ALL, PRIMARY, MIDDLE
 
   // Due Date & Timeline Filter State variables
   const [monthlyFeeDueDate, setMonthlyFeeDueDate] = useState(10);
@@ -108,6 +110,17 @@ const FeeCollection = () => {
   const [isSavingCustomFee, setIsSavingCustomFee] = useState(false);
   const [selectedCustomFees, setSelectedCustomFees] = useState([]);
   const [deletingCustomFeeId, setDeletingCustomFeeId] = useState(null);
+  const [showFeeWaiverPanel, setShowFeeWaiverPanel] = useState(false);
+  const [waiverAcademicYear, setWaiverAcademicYear] = useState(academicYear);
+  const [waiverSearch, setWaiverSearch] = useState("");
+  const [feeWaiverRows, setFeeWaiverRows] = useState([]);
+  const [feeWaiverSummary, setFeeWaiverSummary] = useState({ originalFeeAmount: 0, waivedAmount: 0, payableAmount: 0 });
+  const [feeWaiverLoading, setFeeWaiverLoading] = useState(false);
+  const [feeWaiverError, setFeeWaiverError] = useState("");
+  const [waiverCandidates, setWaiverCandidates] = useState([]);
+  const [waiverStudentId, setWaiverStudentId] = useState("");
+  const [waiverRemarks, setWaiverRemarks] = useState("");
+  const [savingFeeWaiver, setSavingFeeWaiver] = useState(false);
 
   // Load recent students from LocalStorage on mount
   useEffect(() => {
@@ -444,86 +457,58 @@ const FeeCollection = () => {
     return { expected, collected, pending };
   }, [classes, schoolStats]);
 
-  // Filter classes by search query
-  const filteredClassesList = useMemo(() => {
-    return classes.filter(cls => {
-      const className = cls.name || "";
-      return className.toLowerCase().includes(classSearchQuery.toLowerCase());
-    });
-  }, [classes, classSearchQuery]);
 
   // Actions
-  const handleSearch = async () => {
+  const handleSearch = async ({ suppressErrorToast = false } = {}) => {
     if (!selectedClass) {
       addToast("Please select a class first", "error");
       return;
     }
-    if (!searchQuery) return;
+    const normalizedSearch = searchQuery.trim();
+    if (!normalizedSearch) return;
+
     setLoading(true);
     try {
-      // Resolve roll number: if searchQuery is not a pure number, try matching by student name
-      let resolvedRoll = searchQuery.trim();
-      if (!/^\d+$/.test(resolvedRoll) && classStudents.length > 0) {
-        const q = resolvedRoll.toLowerCase();
-        const match = classStudents.find(s =>
-          s.fullName && s.fullName.toLowerCase().includes(q)
-        );
-        if (match) {
-          resolvedRoll = match.rollNumber;
-        }
-      }
-      const res = await api.get(`/fees/${selectedClass}/${resolvedRoll}?academicYear=2026-2027`);
-      if (res.data.success) {
-        const {
-          student: sData,
-          feeSummary,
-          ledger,
-          transactions: txs,
-        } = res.data.data;
-        
+      const response = await api.get(
+        `/fees/${encodeURIComponent(selectedClass)}/${encodeURIComponent(normalizedSearch)}?academicYear=${encodeURIComponent(academicYear)}`
+      );
+      if (response.data.success) {
+        const { student: sData, feeSummary, ledger, transactions: txs } = response.data.data;
         const activeStudent = {
-          id: sData.id,
-          name: sData.fullName,
+          id: sData.id || sData._id,
+          name: sData.fullName || sData.name,
           roll: sData.rollNumber,
           rollNumber: sData.rollNumber,
           admissionNumber: sData.admissionNumber,
           studentId: sData.studentId,
-          fatherName: sData.fatherName,
-          phone: sData.phone,
-          section: sData.section,
+          fatherName: sData.fatherName || '',
+          phone: sData.phone || sData.parentPhone || '',
+          section: sData.section || '',
           aadhar: sData.aadhar || '',
           address: sData.address || '',
-          totalFee: feeSummary.totalFee,
-          paidFee: feeSummary.paidFee,
-          dueFee: feeSummary.dueFee,
-          upcomingFee: feeSummary.upcomingFee || 0,
-          class: sData.class?.name || sData.class,
-          ledger: ledger,
+          totalFee: feeSummary?.totalFee || 0,
+          paidFee: feeSummary?.paidFee || 0,
+          dueFee: feeSummary?.dueFee || 0,
+          upcomingFee: feeSummary?.upcomingFee || 0,
+          class: sData.class?.name || sData.class || sData.className,
+          ledger,
           transportMode: sData.transportMode || 'Private',
-          transportFee: sData.transportFee || 0
+          transportFee: sData.transportFee || 0,
         };
-
         setStudent(activeStudent);
         setTransactions(txs || []);
         setIncludeTransport(false);
-        
         const firstUnpaid = getFirstUnpaidMonth(ledger?.monthlyBreakdown);
-        if (firstUnpaid) {
-          setSelectedMonths([firstUnpaid.month]);
-        } else {
-          setSelectedMonths([]);
-        }
-        
-        // Save to recent
-        const classObj = classes.find(c => c._id === selectedClass);
+        setSelectedMonths(firstUnpaid ? [firstUnpaid.month] : []);
+        const classObj = classes.find((item) => item._id === selectedClass);
         saveRecentStudent(activeStudent, selectedClass, classObj?.name);
-        
         addToast("Student record loaded successfully", "success");
         setCurrentStep("active");
       }
     } catch (error) {
       console.error("Fetch Student Error:", error);
-      addToast(`Student "${searchQuery}" not found in this class`, "error");
+      if (suppressErrorToast) throw error;
+      addToast(error.response?.data?.message || `Unable to find student "${normalizedSearch}" in the selected class`, "error");
     } finally {
       setLoading(false);
     }
@@ -590,7 +575,7 @@ const FeeCollection = () => {
 
   const handleMonthClick = (clickedMonth) => {
     const monthData = (student?.ledger?.monthlyBreakdown || []).find(m => m.month === clickedMonth);
-    if (monthData && (monthData.status === "PAID" || monthData.status === "EXEMPTED")) {
+    if (!monthData || !["DUE", "PARTIAL", "UPCOMING"].includes(monthData.status)) {
       return;
     }
     if (selectedMonths.includes(clickedMonth)) {
@@ -627,56 +612,91 @@ const FeeCollection = () => {
     }
   };
 
-  const handlePayment = async (e) => {
-    if (e) e.preventDefault();
-    if (!amount || amount <= 0) return;
-
+  const handlePayment = async (event) => {
+    if (event) event.preventDefault();
+    if (paymentSubmissionRef.current) return;
+    if (!amount || Number(amount) <= 0) return;
     if (selectedMonths.length === 0 && selectedCustomFees.length === 0) {
       addToast("Please select at least one month or custom fee to pay", "error");
       return;
     }
 
+    paymentSubmissionRef.current = true;
+    setIsPaymentSubmitting(true);
     setLoading(true);
+    const paymentAttemptId = paymentAttemptIdRef.current || (
+      "TXN-" + (typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase()
+        : Math.random().toString(36).substring(2, 12).toUpperCase() + Date.now().toString(36).toUpperCase())
+    );
+    paymentAttemptIdRef.current = paymentAttemptId;
+
     try {
       const remarksText = [
-        selectedMonths.length > 0 ? `Months: ${selectedMonths.join(', ')}` : null,
-        includeTransport ? 'Transport' : null,
-        selectedCustomFees.length > 0 ? `${selectedCustomFees.length} Custom Fee(s)` : null
-      ].filter(Boolean).join(' | ');
+        selectedMonths.length ? `Months: ${selectedMonths.join(", ")}` : null,
+        includeTransport ? "Transport" : null,
+        selectedCustomFees.length ? `${selectedCustomFees.length} Custom Fee(s)` : null,
+      ].filter(Boolean).join(" | ");
 
-      const res = await api.post("/fees/pay", {
-        studentId: student.id,
-        amount: parseFloat(amount),
-        type: "Tuition",
-        paymentMode: paymentMode,
-        month: selectedMonths.length > 0 ? selectedMonths : ["Custom Fee"],
-        includeTransport: includeTransport,
-        selectedCustomFeeIds: selectedCustomFees,
-        academicYear: academicYear,
-        transactionId: "TXN-" + Math.random().toString(36).substring(2, 9).toUpperCase(),
-        remarks: `Fee settlement (${remarksText}) via Finance Portal`,
-      });
-
-      if (res.data.success) {
-        const { transaction: tx } = res.data.data;
-        setTransaction(tx);
-        setIsSuccessModalOpen(true);
-        setSelectedCustomFees([]);
-        addToast("Transaction processed successfully", "success");
-        handleSearch();
-
-        // Trigger dynamic dashboard refresh
-        window.dispatchEvent(new CustomEvent("fee-payment-completed", { detail: tx }));
-        try {
-          localStorage.setItem("last_fee_payment_timestamp", Date.now().toString());
-        } catch (e) {
-          console.error("Failed to write payment timestamp to localStorage", e);
+      let response;
+      try {
+        response = await api.post("/fees/pay", {
+          studentId: student.id,
+          amount: Number.parseFloat(amount),
+          type: "Tuition",
+          paymentMode,
+          month: selectedMonths.length ? selectedMonths : ["Custom Fee"],
+          includeTransport,
+          selectedCustomFeeIds: selectedCustomFees,
+          academicYear,
+          transactionId: paymentAttemptId,
+          remarks: `Fee settlement (${remarksText}) via Finance Portal`,
+        });
+      } catch (requestError) {
+        const status = requestError.response?.status;
+        const ambiguousFailure = !requestError.response || status >= 500 || requestError.code === "ECONNABORTED";
+        if (ambiguousFailure) {
+          try {
+            const verification = await api.get(
+              `/fees/${encodeURIComponent(selectedClass)}/${encodeURIComponent(student.rollNumber || student.admissionNumber || student.studentId)}?academicYear=${encodeURIComponent(academicYear)}`
+            );
+            const recorded = verification.data?.data?.transactions?.find((item) => item.transactionId === paymentAttemptId);
+            if (recorded) {
+              response = { data: { success: true, data: { transaction: recorded, postPaymentWarnings: ["response_recovered_after_network_error"] } } };
+            }
+          } catch (verificationError) {
+            console.error("Unable to verify payment after an ambiguous network error:", verificationError);
+          }
         }
+        if (!response) throw requestError;
       }
+
+      const transaction = response.data?.data?.transaction;
+      if (!response.data?.success || !transaction) {
+        throw new Error(response.data?.message || "Payment could not be confirmed by the server");
+      }
+
+      setTransaction(transaction);
+      setIsSuccessModalOpen(true);
+      setSelectedCustomFees([]);
+      paymentAttemptIdRef.current = null;
+      addToast("Payment recorded successfully", "success");
+      window.dispatchEvent(new CustomEvent("fee-payment-completed", { detail: transaction }));
+      try {
+        localStorage.setItem("last_fee_payment_timestamp", Date.now().toString());
+      } catch (storageError) {
+        console.warn("Payment saved; dashboard refresh timestamp could not be stored:", storageError);
+      }
+      handleSearch({ suppressErrorToast: true }).catch((refreshError) => {
+        console.warn("Payment saved; student fee view refresh failed:", refreshError);
+      });
     } catch (error) {
       console.error("Payment Error:", error);
-      addToast(error.response?.data?.message || "Failed to process payment", "error");
+      if (error.response && error.response.status < 500) paymentAttemptIdRef.current = null;
+      addToast(error.response?.data?.message || error.message || "Payment could not be confirmed. Verify the receipt before retrying.", "error");
     } finally {
+      paymentSubmissionRef.current = false;
+      setIsPaymentSubmitting(false);
       setLoading(false);
     }
   };
@@ -714,9 +734,6 @@ const FeeCollection = () => {
     addToast("Exported transaction list to CSV", "success");
   };
 
-  const handlePrintTable = () => {
-    window.print();
-  };
 
   const getStudentInitials = (name) => {
     if (!name) return "ST";
@@ -755,6 +772,77 @@ const FeeCollection = () => {
     return pendingStudents.filter(s => s.className === selectedClassName);
   }, [pendingStudents, selectedClass, selectedClassName]);
 
+  const loadFeeWaivers = async () => {
+    setFeeWaiverLoading(true);
+    setFeeWaiverError("");
+    try {
+      const response = await api.get("/fees/waivers", { params: { academicYear: waiverAcademicYear, search: waiverSearch } });
+      if (response.data?.success) {
+        setFeeWaiverRows(response.data.data?.students || []);
+        setFeeWaiverSummary(response.data.data?.summary || { originalFeeAmount: 0, waivedAmount: 0, payableAmount: 0 });
+      }
+    } catch (error) {
+      const message = error.response?.data?.message || "Unable to load fee-waiver students";
+      setFeeWaiverError(message);
+      addToast(message, "error");
+    } finally {
+      setFeeWaiverLoading(false);
+    }
+  };
+
+  const openFeeWaiverPanel = async () => {
+    const nextOpen = !showFeeWaiverPanel;
+    setShowFeeWaiverPanel(nextOpen);
+    if (!nextOpen) return;
+    await loadFeeWaivers();
+    if (String(user?.role || "").toLowerCase() === "admin" && waiverCandidates.length === 0) {
+      try {
+        const response = await api.get("/students", { params: { limit: 1000, isActive: "true" } });
+        if (response.data?.success) {
+          const payload = response.data.data;
+          setWaiverCandidates(Array.isArray(payload) ? payload : (payload?.students || payload?.data || []));
+        }
+      } catch {
+        addToast("Unable to load students for fee-waiver entry", "error");
+      }
+    }
+  };
+
+  const deactivateFullFeeWaiver = async (waiverId) => {
+    try {
+      await api.patch(`/fees/waivers/${waiverId}/deactivate`);
+      addToast("Fee waiver marked inactive", "success");
+      await loadFeeWaivers();
+    } catch (error) {
+      addToast(error.response?.data?.message || "Unable to deactivate waiver", "error");
+    }
+  };
+
+  const saveFullFeeWaiver = async (event) => {
+    event.preventDefault();
+    if (!waiverStudentId) {
+      addToast("Select a student and effective-from date", "warning");
+      return;
+    }
+    setSavingFeeWaiver(true);
+    try {
+      await api.post("/fees/waivers", {
+        studentId: waiverStudentId,
+        academicYear: waiverAcademicYear,
+        effectiveFrom: `${waiverAcademicYear.split("-")[0]}-04-01`,
+        effectiveUntil: null,
+        remarks: waiverRemarks,
+      });
+      addToast("100% full fee waiver recorded successfully", "success");
+      setWaiverStudentId("");
+      setWaiverRemarks("");
+      await loadFeeWaivers();
+    } catch (error) {
+      addToast(error.response?.data?.message || "Unable to save fee waiver", "error");
+    } finally {
+      setSavingFeeWaiver(false);
+    }
+  };
   const kpiStats = useMemo(() => {
     const totalStudents = selectedClass 
       ? (classSummary?.studentCount || 0) 
@@ -794,7 +882,15 @@ const FeeCollection = () => {
               <FileText size={13} className="text-indigo-600" />
               <span>Fee Reports & Statements</span>
             </button>
-            <button
+            {String(user?.role || "").toLowerCase() === "admin" && (
+              <button
+                type="button"
+                onClick={openFeeWaiverPanel}
+                className={cn("flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-black border transition-colors", showFeeWaiverPanel ? "border-orange-300 bg-orange-50 text-orange-700" : "border-orange-200 bg-white text-orange-700 hover:bg-orange-50")}
+              >
+                <ShieldCheck size={13} /> 100% Fee Waiver Students
+              </button>
+            )}            <button
               onClick={() => setIsSettingsModalOpen(true)}
               className="flex items-center gap-1.5 px-3 py-1 border border-zinc-250 bg-white hover:bg-zinc-50 hover:border-zinc-300 rounded-xl text-[11px] font-bold text-zinc-600 transition-all shadow-sm cursor-pointer"
             >
@@ -804,6 +900,40 @@ const FeeCollection = () => {
           </div>
         </div>
 
+        {showFeeWaiverPanel && (
+          <section className="rounded-2xl border border-orange-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2"><ShieldCheck size={17} className="text-orange-600" /> 100% Fee Waiver Students</h3>
+                <p className="text-xs text-slate-500 mt-1">Active full waivers only — Academic session {waiverAcademicYear}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select value={waiverAcademicYear} onChange={(event) => { setWaiverAcademicYear(event.target.value); }} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs">
+                  <option value="2025-2026">2025-2026</option><option value="2026-2027">2026-2027</option><option value="2027-2028">2027-2028</option>
+                </select>
+                <input value={waiverSearch} onChange={(event) => setWaiverSearch(event.target.value)} placeholder="Search students..." className="w-36 sm:w-48 rounded-lg border border-slate-200 px-2 py-1.5 text-xs" />
+                <button type="button" onClick={loadFeeWaivers} className="text-xs font-bold text-orange-700 hover:underline">Search / Refresh</button>
+              </div>
+            </div>
+            <form onSubmit={saveFullFeeWaiver} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 rounded-xl bg-orange-50/60 border border-orange-100 p-3">
+              <select value={waiverStudentId} onChange={(event) => setWaiverStudentId(event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs min-w-0" required>
+                <option value="">Select student to grant waiver</option>
+                {waiverCandidates.filter((item) => (!item.session || item.session === waiverAcademicYear) && String(item.status || "Active").toLowerCase() === "active").map((item) => <option key={item._id} value={item._id}>{item.fullName} — {item.admissionNumber || item.studentId} — {item.className || item.grade}{item.section ? `-${item.section}` : ""}</option>)}
+              </select>
+              <div className="rounded-lg border border-orange-100 bg-white px-3 py-2 text-xs text-slate-600">Full session: April 1 to March 31</div>
+              <input value={waiverRemarks} onChange={(event) => setWaiverRemarks(event.target.value)} placeholder="Remarks (optional)" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs" />
+              <button type="submit" disabled={savingFeeWaiver} className="rounded-lg bg-[#062E54] px-3 py-2 text-xs font-bold text-white disabled:opacity-60">{savingFeeWaiver ? "Saving…" : "Grant 100% Waiver"}</button>
+            </form>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="rounded-lg bg-slate-50 p-3"><span className="text-[10px] text-slate-600">Original fee</span><p className="text-sm font-black text-slate-800">{formatToINR(feeWaiverSummary.originalFeeAmount || 0)}</p></div>
+              <div className="rounded-lg bg-orange-50 p-3"><span className="text-[10px] text-orange-700">Fee waived</span><p className="text-sm font-black text-orange-700">{formatToINR(feeWaiverSummary.waivedAmount || 0)}</p></div>
+              <div className="rounded-lg bg-emerald-50 p-3"><span className="text-[10px] text-emerald-700">Total payable</span><p className="text-sm font-black text-emerald-700">{formatToINR(feeWaiverSummary.payableAmount || 0)}</p></div>
+            </div>
+            {feeWaiverLoading ? <p className="py-5 text-center text-xs text-slate-500">Loading fee-waiver records...</p> : feeWaiverError ? <p role="alert" className="py-5 text-center text-xs text-rose-600">{feeWaiverError}</p> : feeWaiverRows.length === 0 ? <p className="py-5 text-center text-xs text-slate-500">No students found with an active 100% fee waiver.</p> : (
+              <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-xs"><thead className="bg-slate-50 text-[10px] uppercase text-slate-500"><tr><th className="p-3">Student</th><th className="p-3">Admission No.</th><th className="p-3">Class</th><th className="p-3">Father</th><th className="p-3">Contact</th><th className="p-3 text-right">Original fee</th><th className="p-3 text-right">Waived</th><th className="p-3 text-right">Payable</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{feeWaiverRows.map((row) => <tr key={row.waiverId}><td className="p-3 font-bold text-slate-800">{row.studentName}</td><td className="p-3">{row.admissionNumber}</td><td className="p-3">{row.className}{row.section ? `-${row.section}` : ""}</td><td className="p-3">{row.fatherName}</td><td className="p-3">{row.contactNumber}</td><td className="p-3 text-right">{formatToINR(row.originalFeeAmount)}</td><td className="p-3 text-right text-orange-700">{formatToINR(row.waivedAmount)}</td><td className="p-3 text-right text-emerald-700">{formatToINR(row.payableAmount)}</td><td className="p-3">{row.status}</td><td className="p-3"><button type="button" onClick={() => deactivateFullFeeWaiver(row.waiverId)} className="font-bold text-rose-600 hover:underline">Deactivate</button></td></tr>)}</tbody></table></div>
+            )}
+          </section>
+        )}
         {/* 2. TOP SUMMARY SECTION: 4 ANALYTICS CARDS */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {/* Card 1: Total Students */}
@@ -889,10 +1019,10 @@ const FeeCollection = () => {
             "lg:col-span-3 space-y-6 transition-all duration-300",
             isMobileFilterOpen ? "block" : "hidden lg:block"
           )}>
-            {/* ── LOOKUP CONTROLLER CARD ─────────────────────────────── */}
+            {/* —— LOOKUP CONTROLLER CARD ——————————————————————————————— */}
             <div className="bg-white rounded-[20px] border border-zinc-200/70 shadow-sm p-5 space-y-5">
 
-              {/* ── Header ─────────────────────────────────────────────── */}
+              {/* —— Header ——————————————————————————————————————————————— */}
               <div className="flex items-center gap-3 pb-4 border-b border-zinc-100/80">
                 <div className="w-9 h-9 bg-orange-50 rounded-[10px] flex items-center justify-center text-orange-500 shadow-inner shrink-0">
                   <Filter size={16} />
@@ -907,7 +1037,7 @@ const FeeCollection = () => {
                 </div>
               </div>
 
-              {/* ── Academic Class Dropdown — AppCombobox ─────────────── */}
+              {/* —— Academic Class Dropdown â€” AppCombobox ——————————————— */}
               <AppCombobox
                 label="Academic Class"
                 placeholder="Select Class Group"
@@ -922,7 +1052,7 @@ const FeeCollection = () => {
                 }))}
               />
 
-              {/* ── Search Student Input ─────────────────────────────────── */}
+              {/* —— Search Student Input ——————————————————————————————————— */}
               <div className="space-y-1.5">
                 <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest ml-0.5">
                   Search Student
@@ -946,7 +1076,7 @@ const FeeCollection = () => {
                 </p>
               </div>
 
-              {/* ── Process Billing Button ───────────────────────────────── */}
+              {/* —— Process Billing Button ————————————————————————————————— */}
               <div className="pt-1">
                 <Button
                   onClick={handleSearch}
@@ -1648,7 +1778,7 @@ const FeeCollection = () => {
                             No months match the selected filter.
                           </div>
                         ) : (
-                          filteredTimelineMonths.map((monthInfo, idx) => (
+                          filteredTimelineMonths.map((monthInfo) => (
                             <div key={monthInfo.month} className="relative space-y-1">
                               {/* Dot indicator */}
                               <div className={cn(
@@ -1717,16 +1847,18 @@ const FeeCollection = () => {
                               key={m.month}
                               type="button"
                               onClick={() => handleMonthClick(m.month)}
-                              disabled={m.status === "PAID" || m.status === "EXEMPTED"}
+                              disabled={!["DUE", "PARTIAL", "UPCOMING"].includes(m.status)}
                               className={cn(
-                                "relative py-3 px-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border text-center flex items-center justify-center cursor-pointer min-h-[44px]",
+                                "relative py-3 px-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all border text-center flex items-center justify-center min-h-[44px]",
                                 selectedMonths.includes(m.month)
                                   ? "bg-orange-500 border-orange-500 text-white shadow-md shadow-orange-100 scale-95"
                                   : m.status === "PAID"
                                     ? "bg-emerald-50/50 border-emerald-100/50 text-emerald-600/70 cursor-not-allowed opacity-60"
                                     : m.status === "EXEMPTED"
                                       ? "bg-zinc-100 border-zinc-200 text-zinc-400 cursor-not-allowed opacity-50"
-                                      : "bg-zinc-50/50 border-zinc-200 text-zinc-600 hover:border-orange-300 hover:bg-orange-50/30",
+                                      : m.status === "UPCOMING"
+                                        ? "bg-blue-50 border-blue-100 text-blue-600 hover:border-orange-300 hover:bg-orange-50/30 cursor-pointer"
+                                        : "bg-zinc-50/50 border-zinc-200 text-zinc-600 hover:border-orange-300 hover:bg-orange-50/30",
                               )}
                             >
                               <span>{m.month.substring(0, 3)}</span>
@@ -1835,8 +1967,8 @@ const FeeCollection = () => {
                       <div className="pt-4">
                         <Button
                           onClick={() => handlePayment()}
-                          loading={loading}
-                          disabled={!amount || amount <= 0 || selectedMonths.length === 0}
+                          loading={isPaymentSubmitting}
+                          disabled={!amount || amount <= 0 || (selectedMonths.length === 0 && selectedCustomFees.length === 0) || isPaymentSubmitting}
                           className="w-full py-4 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 shadow-md shadow-orange-100 active:scale-98 transition-transform"
                         >
                           Confirm payment entry & Print receipt

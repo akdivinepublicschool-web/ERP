@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Student Controller
  * 
  * Full CRUD operations for the Student resource.
@@ -9,6 +9,7 @@ const Student = require('../models/Student');
 const Class = require('../models/Class');
 const Teacher = require('../models/Teacher');
 const FeeLedger = require('../models/FeeLedger');
+const FeeWaiver = require('../models/FeeWaiver');
 const StudentMigrationAuditLog = require('../models/StudentMigrationAuditLog');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 
@@ -279,8 +280,8 @@ const updateStudent = async (req, res, next) => {
       }
     }
 
-    // Sync ledger if transport details have changed
-    if (req.body.transportMode !== undefined || req.body.transportFee !== undefined) {
+    // Sync the fee ledger when transport details or the admission discount change
+    if (req.body.transportMode !== undefined || req.body.transportFee !== undefined || req.body.discountPercentage !== undefined) {
       const populatedStudent = await Student.findById(student._id).populate('class');
       if (populatedStudent && populatedStudent.class) {
         const feeService = require('../services/feeService');
@@ -377,10 +378,32 @@ const getStudentProfile = async (req, res, next) => {
       return errorResponse(res, 'Student not found', 404);
     }
 
-    // 2. Fetch the latest FeeLedger for the student
-    const feeLedger = await FeeLedger.findOne({ studentId: student._id })
+    // 2. Synchronize an existing ledger with the student's current discount
+    // before displaying the profile. This also repairs older zero-fee months
+    // that were incorrectly auto-marked PAID when a 100% discount was active.
+    let feeLedger = await FeeLedger.findOne({ studentId: student._id })
       .sort({ createdAt: -1 });
 
+    const waiverRecords = await FeeWaiver.find({ studentId: student._id })
+      .sort({ academicYear: -1, effectiveFrom: -1 })
+      .lean();
+    const now = new Date();
+    const feeWaiverDetails = waiverRecords.map((waiver) => ({
+      ...waiver,
+      waiverStatus: waiver.status !== 'Active'
+        ? 'Inactive'
+        : (waiver.effectiveUntil && new Date(waiver.effectiveUntil) < now
+          ? 'Expired'
+          : (new Date(waiver.effectiveFrom) > now ? 'Inactive' : 'Active')),
+    }));
+    if (feeLedger && student.class) {
+      const studentClass = await Class.findById(student.class).select('tuitionFee');
+      if (studentClass) {
+        const feeService = require('../services/feeService');
+        await feeService.ensureFeeLedger(student._id, feeLedger.academicYear, studentClass.tuitionFee || 0);
+        feeLedger = await FeeLedger.findById(feeLedger._id);
+      }
+    }
     // 3. Construct clean, frontend-ready JSON
     const response = {
       _id: student._id,
@@ -422,6 +445,7 @@ const getStudentProfile = async (req, res, next) => {
         parentMobile: student.emergencyContact, // Backward compatibility
         emergencyContact: student.emergencyContact,
       },
+      feeWaiverDetails,
       feeSummary: feeLedger ? {
         academicYear: feeLedger.academicYear,
         totalFee: feeLedger.totalFee,

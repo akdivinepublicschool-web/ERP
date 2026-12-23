@@ -313,6 +313,56 @@ const getMyClass = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Get profile for the currently logged-in teacher
+ * @route   GET /api/teachers/me
+ * @access  Private (Teacher)
+ */
+const getMyProfile = async (req, res, next) => {
+  try {
+    const teacher = await Teacher.findOne({ user: req.user._id }).lean();
+    if (!teacher) {
+      return errorResponse(res, 'Teacher profile not found', 404);
+    }
+
+    const timetableService = require('../services/timetableService');
+    const Class = require('../models/Class');
+    const [assignedClassesList, classTeacherDocs] = await Promise.all([
+      timetableService.getTeacherAssignedClasses(req.user._id),
+      Class.find({ teacher: teacher._id }).select('_id name section').lean(),
+    ]);
+
+    const ctSet = new Set(classTeacherDocs.map((c) => String(c._id)));
+    const assignedClasses = (assignedClassesList || []).map((c) => ({
+      id: c._id,
+      name: c.name,
+      section: c.section || '',
+      isClassTeacher: ctSet.has(String(c._id)),
+    }));
+
+    return successResponse(res, {
+      id: teacher._id,
+      firstName: teacher.firstName,
+      lastName: teacher.lastName,
+      fullName: `${teacher.firstName} ${teacher.lastName}`.trim(),
+      email: teacher.email || null,
+      phone: teacher.phone || null,
+      subject: teacher.subject || null,
+      qualification: teacher.qualification || null,
+      joiningDate: teacher.joiningDate || null,
+      isActive: teacher.isActive,
+      assignedClasses,
+      classTeacherOf: classTeacherDocs.map((c) => ({
+        id: c._id,
+        name: c.name,
+        section: c.section || '',
+      })),
+    }, 'Teacher profile fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getAllTeachers,
   getTeacherById,
@@ -321,6 +371,7 @@ module.exports = {
   deleteTeacher,
   getTeacherDashboardStats,
   getMyClass,
+  getMyProfile,
 };
 
 

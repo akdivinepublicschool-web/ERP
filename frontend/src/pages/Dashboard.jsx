@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Users,
@@ -47,6 +47,7 @@ import { formatToINR } from "../utils/format";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import TeacherDashboard from "../components/teacher-portal/TeacherDashboard";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -123,7 +124,7 @@ const AdminDashboard = () => {
     },
     {
       label: "Today's Collection",
-      value: "₹0.00",
+      value: "â‚¹0.00",
       icon: CreditCard,
       color: "rose",
       change: "Live",
@@ -397,9 +398,9 @@ const AdminDashboard = () => {
 
   return (
     <AppPage className="animate-in fade-in duration-300 space-y-6">
-      {/* ─────────────────────────────────────────────────────────────────
-          SECTION 1 — SMART WELCOME COMMAND CENTER HEADER
-      ───────────────────────────────────────────────────────────────── */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          SECTION 1 â€” SMART WELCOME COMMAND CENTER HEADER
+      â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="relative overflow-hidden bg-gradient-to-r from-gray-900 via-indigo-950 to-gray-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-gray-800">
         <div className="absolute top-0 right-0 -mt-12 -mr-12 w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
 
@@ -414,7 +415,7 @@ const AdminDashboard = () => {
                 Command Center
               </AppBadge>
               <span className="text-xs text-gray-400 font-semibold">
-                • {formattedDate}
+                â€¢ {formattedDate}
               </span>
             </div>
 
@@ -456,9 +457,9 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────
-          SECTION 2 — KPI STATS CARDS GRID (4 CARDS)
-      ───────────────────────────────────────────────────────────────── */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          SECTION 2 â€” KPI STATS CARDS GRID (4 CARDS)
+      â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {stats.map((stat, idx) => (
           <div key={idx} className="flex flex-col gap-2">
@@ -488,9 +489,9 @@ const AdminDashboard = () => {
         ))}
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           PROMINENT EXTENDED ABSENCE EARLY WARNING BANNER
-      ───────────────────────────────────────────────────────────────── */}
+      â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div 
         onClick={() => setIsExtendedAbsenceModalOpen(true)}
         className={cn(
@@ -507,7 +508,7 @@ const AdminDashboard = () => {
               ? "bg-amber-500 text-white"
               : "bg-emerald-600 text-white"
           )}>
-            {(extendedAbsenceData?.totalAlertCount || 0) > 0 ? "⚠" : "✓"}
+            {(extendedAbsenceData?.totalAlertCount || 0) > 0 ? "" : "âœ“"}
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -547,14 +548,14 @@ const AdminDashboard = () => {
               setIsExtendedAbsenceModalOpen(true);
             }}
           >
-            View Absence Report →
+            View Absence Report â†’
           </AppButton>
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────
-          SECTION 3 — LIVE ATTENDANCE COMMAND CENTER
-      ───────────────────────────────────────────────────────────────── */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          SECTION 3 â€” LIVE ATTENDANCE COMMAND CENTER
+      â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <AppSection
         title="Today's Live Attendance Analytics"
         subtitle="Real-time campus calculations across students, teachers, and pending class submissions."
@@ -654,7 +655,7 @@ const AdminDashboard = () => {
                     setIsAbsentStudentsModalOpen(true);
                   }}
                 >
-                  View Report →
+                  View Report â†’
                 </span>
               </div>
             </AppCard>
@@ -723,7 +724,7 @@ const AdminDashboard = () => {
                     setIsTeacherAttendanceModalOpen(true);
                   }}
                 >
-                  View Teacher Status →
+                  View Teacher Status â†’
                 </span>
               </div>
             </AppCard>
@@ -783,7 +784,7 @@ const AdminDashboard = () => {
                     setIsPendingModalOpen(true);
                   }}
                 >
-                  View Pending →
+                  View Pending â†’
                 </span>
               </div>
             </AppCard>
@@ -798,13 +799,13 @@ const AdminDashboard = () => {
                 <div className="flex items-start justify-between">
                   <div>
                     <span className="text-[10px] font-bold text-amber-700 uppercase tracking-widest block flex items-center gap-1">
-                      ⚠ Extended Absence Alert
+                       Extended Absence Alert
                     </span>
                     <h3 className="text-2xl font-black text-gray-900 mt-1">
                       {extendedAbsenceData?.totalAlertCount || 0} Students
                     </h3>
                     <p className="text-xs text-gray-600 font-semibold mt-1">
-                      {extendedAbsenceData?.criticalCount || 0} Critical (10+ Days) • {extendedAbsenceData?.warningCount || 0} Warning (8-9 Days)
+                      {extendedAbsenceData?.criticalCount || 0} Critical (10+ Days) â€¢ {extendedAbsenceData?.warningCount || 0} Warning (8-9 Days)
                     </p>
                   </div>
 
@@ -827,7 +828,7 @@ const AdminDashboard = () => {
                   ))}
                   {(!extendedAbsenceData?.students || extendedAbsenceData.students.length === 0) && (
                     <div className="text-xs text-gray-500 font-medium py-1">
-                      ✓ No extended absence warnings
+                      âœ“ No extended absence warnings
                     </div>
                   )}
                 </div>
@@ -839,7 +840,7 @@ const AdminDashboard = () => {
                     size="sm"
                   />
                   <span className="text-amber-800 font-bold hover:underline">
-                    View All →
+                    View All â†’
                   </span>
                 </div>
               </AppCard>
@@ -848,9 +849,9 @@ const AdminDashboard = () => {
         )}
       </AppSection>
 
-      {/* ─────────────────────────────────────────────────────────────────
-          SECTION 4 & 5 — QUICK ACTIONS GRID & CHARTS ROW
-      ───────────────────────────────────────────────────────────────── */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          SECTION 4 & 5 â€” QUICK ACTIONS GRID & CHARTS ROW
+      â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Quick Action Matrix & Financial Analytics Chart */}
         <div className="lg:col-span-2 space-y-6">
@@ -876,7 +877,7 @@ const AdminDashboard = () => {
                         {tile.label}
                       </h4>
                       <p className="text-[10px] text-gray-400 font-semibold truncate">
-                        Open console →
+                        Open console â†’
                       </p>
                     </div>
                   </div>
@@ -1085,9 +1086,9 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           MODALS SECTION (Intact logic, design system styling)
-      ───────────────────────────────────────────────────────────────── */}
+      â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
 
       {/* Today's Fee Collection Details Modal */}
       <AppModal
@@ -1128,7 +1129,7 @@ const AdminDashboard = () => {
                       <p className="truncate text-sm font-extrabold text-gray-900">{payment.studentName}</p>
                       <p className="mt-0.5 text-xs font-semibold text-indigo-700">
                         Class {payment.className}{payment.section ? ` - ${payment.section}` : ''}
-                        <span className="text-gray-400"> · Adm. {payment.admissionNumber}</span>
+                        <span className="text-gray-400"> Â· Adm. {payment.admissionNumber}</span>
                       </p>
                     </div>
                     <p className="shrink-0 text-base font-black text-emerald-700">{formatToINR(payment.amount)}</p>
@@ -1136,12 +1137,12 @@ const AdminDashboard = () => {
 
                   <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 border-t border-gray-100 pt-3 sm:grid-cols-2">
                     <p className="text-xs text-gray-600"><span className="font-bold text-gray-800">Father:</span> {payment.fatherName}</p>
-                    <p className="text-xs text-gray-600"><span className="font-bold text-gray-800">Payment:</span> {payment.type} · {payment.month}</p>
+                    <p className="text-xs text-gray-600"><span className="font-bold text-gray-800">Payment:</span> {payment.type} Â· {payment.month}</p>
                     <p className="text-xs text-gray-600"><span className="font-bold text-gray-800">Mode:</span> {payment.paymentMode}</p>
-                    <p className="text-xs text-gray-600"><span className="font-bold text-gray-800">Receipt:</span> {payment.receiptNumber || '—'}</p>
+                    <p className="text-xs text-gray-600"><span className="font-bold text-gray-800">Receipt:</span> {payment.receiptNumber || 'â€”'}</p>
                     <p className="text-xs text-gray-600 sm:col-span-2"><span className="font-bold text-gray-800">Address:</span> {payment.address}</p>
                     <p className="text-[11px] font-semibold text-gray-400 sm:col-span-2">
-                      Paid at: {payment.paymentDate ? new Date(payment.paymentDate).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—'}
+                      Paid at: {payment.paymentDate ? new Date(payment.paymentDate).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'â€”'}
                     </p>
                   </div>
                 </div>
@@ -1360,7 +1361,7 @@ const AdminDashboard = () => {
               header: "Marked At",
               render: (value) => value
                 ? new Date(value).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
-                : "—",
+                : "â€”",
             },
           ]}
           data={attendanceAnalytics?.teacherAttendanceList || []}
@@ -1395,7 +1396,7 @@ const AdminDashboard = () => {
       <AppModal
         isOpen={isExtendedAbsenceModalOpen}
         onClose={() => setIsExtendedAbsenceModalOpen(false)}
-        title="⚠ Extended Student Absence Warning (>7 Consecutive Working Days)"
+        title=" Extended Student Absence Warning (>7 Consecutive Working Days)"
         size="lg"
       >
         <div className="space-y-4">
@@ -1413,7 +1414,7 @@ const AdminDashboard = () => {
                 <div>
                   <div className="font-bold text-gray-900 text-sm">{st.studentName}</div>
                   <div className="text-xs text-gray-500 font-medium">
-                    Class: <span className="font-semibold text-gray-700">{st.className}</span> • Roll No: <span className="font-semibold text-gray-700">{st.rollNo}</span>
+                    Class: <span className="font-semibold text-gray-700">{st.className}</span> â€¢ Roll No: <span className="font-semibold text-gray-700">{st.rollNo}</span>
                   </div>
                   <div className="text-[11px] text-gray-400 mt-0.5">
                     Last Present Date: <span className="font-semibold text-gray-600">{st.lastPresentDate}</span>
@@ -1439,370 +1440,6 @@ const AdminDashboard = () => {
             {(!extendedAbsenceData?.students || extendedAbsenceData.students.length === 0) && (
               <div className="p-8 text-center text-gray-500 font-medium">
                 No students currently have extended consecutive absences.
-              </div>
-            )}
-          </div>
-        </div>
-      </AppModal>
-    </AppPage>
-  );
-};
-
-const TeacherDashboard = () => {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const [stats, setStats] = useState([
-    { label: "My Classes", value: "0", icon: BookOpen, color: "indigo" },
-    { label: "My Students", value: "0", icon: Users, color: "emerald" },
-    {
-      label: "Classes Assigned",
-      value: "0",
-      icon: ArrowUpRight,
-      color: "amber",
-    },
-  ]);
-  const [attendance, setAttendance] = useState({
-    present: 0,
-    absent: 0,
-    total: 0,
-  });
-  const [assignedClasses, setAssignedClasses] = useState([]);
-  const [classTeacherOf, setClassTeacherOf] = useState([]);
-  const [teacherExtendedAbsenceData, setTeacherExtendedAbsenceData] = useState(null);
-  const [isTeacherModalOpen, setIsTeacherModalOpen] = useState(false);
-
-  const [announcement, setAnnouncement] = useState({
-    title: "School Announcement",
-    content: "Loading announcement...",
-  });
-  const [announcementLoading, setAnnouncementLoading] = useState(true);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadTeacherDashboardData = async () => {
-      setAnnouncementLoading(true);
-      try {
-        const [holidayRes, statsRes] = await Promise.allSettled([
-          api.get("/holidays/upcoming"),
-          api.get("/teachers/dashboard/stats"),
-        ]);
-
-        if (!isMounted) return;
-
-        // Process Announcement/Holiday response
-        if (holidayRes.status === "fulfilled" && holidayRes.value?.data?.success && holidayRes.value?.data?.data) {
-          setAnnouncement(holidayRes.value.data.data);
-        } else {
-          setAnnouncement({
-            title: "No Upcoming Holidays",
-            content: "There are currently no upcoming holidays scheduled.",
-            createdBy: { name: "System" },
-          });
-        }
-
-        // Process Teacher Stats response
-        if (statsRes.status === "fulfilled" && statsRes.value?.data?.success) {
-          const data = statsRes.value.data.data || {};
-
-          if (data.extendedAbsenceAlerts) {
-            setTeacherExtendedAbsenceData(data.extendedAbsenceAlerts);
-          }
-
-          const totalClasses = data.totalClasses ?? 0;
-          const totalStudents = data.totalStudents ?? 0;
-          const assigned = data.assignedClasses || [];
-          const att = data.attendanceSummary || {
-            present: 0,
-            absent: 0,
-            totalMarked: 0,
-          };
-
-          setStats([
-            {
-              label: "My Classes",
-              value: totalClasses.toString(),
-              icon: BookOpen,
-              color: "indigo",
-            },
-            {
-              label: "My Students",
-              value: totalStudents.toString(),
-              icon: Users,
-              color: "emerald",
-            },
-            {
-              label: "Classes Assigned",
-              value: assigned.length.toString(),
-              icon: ArrowUpRight,
-              color: "amber",
-            },
-          ]);
-
-          setAttendance({
-            present: att.present || 0,
-            absent: att.absent || 0,
-            total: att.totalMarked || 0,
-          });
-
-          setAssignedClasses(assigned);
-          setClassTeacherOf(data.classTeacherOf || []);
-        }
-      } catch (error) {
-        console.error("Teacher Dashboard load error:", error);
-      } finally {
-        if (isMounted) setAnnouncementLoading(false);
-      }
-    };
-
-    loadTeacherDashboardData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  return (
-    <AppPage className="animate-in fade-in duration-300 space-y-6">
-      {/* Teacher Welcome Header Banner */}
-      <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-700 space-y-2">
-        <AppBadge
-          variant="primary"
-          className="bg-indigo-500/20 text-indigo-200 border-indigo-400/30"
-        >
-          Teacher Console
-        </AppBadge>
-        <h1 className="text-2xl sm:text-3xl font-black text-white">
-          Welcome, {user?.name || "Teacher"}
-        </h1>
-        <p className="text-xs sm:text-sm text-indigo-200 font-medium">
-          Manage your assigned classes, take student attendance, and check your
-          schedule.
-        </p>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {stats.map((st, i) => (
-          <AppStatCard
-            key={i}
-            title={st.label}
-            value={st.value}
-            icon={st.icon}
-            iconColor={st.color}
-          />
-        ))}
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────────
-          TEACHER PROMINENT EXTENDED ABSENCE EARLY WARNING BANNER
-      ───────────────────────────────────────────────────────────────── */}
-      <div 
-        onClick={() => setIsTeacherModalOpen(true)}
-        className={cn(
-          "cursor-pointer rounded-2xl p-3.5 sm:p-5 border transition-all shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4",
-          (teacherExtendedAbsenceData?.totalAlertCount || 0) > 0
-            ? "bg-amber-50 border-amber-300 hover:bg-amber-100/80"
-            : "bg-emerald-50 border-emerald-200 hover:bg-emerald-100/60"
-        )}
-      >
-        <div className="flex items-start sm:items-center gap-3">
-          <div className={cn(
-            "w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center font-black shrink-0 text-base sm:text-lg shadow-2xs mt-0.5 sm:mt-0",
-            (teacherExtendedAbsenceData?.totalAlertCount || 0) > 0
-              ? "bg-amber-500 text-white"
-              : "bg-emerald-600 text-white"
-          )}>
-            {(teacherExtendedAbsenceData?.totalAlertCount || 0) > 0 ? "⚠" : "✓"}
-          </div>
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="text-xs sm:text-sm font-black uppercase tracking-tight text-gray-900 leading-tight">
-                Class Extended Absence Warning (&gt;7 Working Days)
-              </span>
-              <span className={cn(
-                "px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0",
-                (teacherExtendedAbsenceData?.totalAlertCount || 0) > 0
-                  ? "bg-amber-200 text-amber-900 border border-amber-300"
-                  : "bg-emerald-200 text-emerald-900 border border-emerald-300"
-              )}>
-                {(teacherExtendedAbsenceData?.totalAlertCount || 0) > 0
-                  ? `${teacherExtendedAbsenceData.totalAlertCount} Student Alert`
-                  : "All Clear"}
-              </span>
-            </div>
-            <p className="text-[11px] sm:text-xs font-semibold text-gray-700 leading-normal">
-              {(teacherExtendedAbsenceData?.totalAlertCount || 0) > 0
-                ? `${teacherExtendedAbsenceData.totalAlertCount} student(s) in your assigned classes absent for 8+ working days.`
-                : "No active extended absence warnings in your assigned classes."}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0 pt-1 sm:pt-0 border-t sm:border-t-0 border-gray-200/50">
-          <AppButton
-            size="xs"
-            className={cn(
-              "w-full sm:w-auto text-xs py-2 sm:py-1.5 font-bold",
-              (teacherExtendedAbsenceData?.totalAlertCount || 0) > 0
-                ? "bg-amber-600 hover:bg-amber-700 text-white"
-                : "bg-emerald-700 hover:bg-emerald-800 text-white"
-            )}
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsTeacherModalOpen(true);
-            }}
-          >
-            View Absence Report →
-          </AppButton>
-        </div>
-      </div>
-
-      {/* Class Teacher Prominent Card */}
-      {classTeacherOf.length > 0 && (
-        <AppSection title="My Class (Class Teacher)">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {classTeacherOf.map((cls) => (
-              <AppCard
-                key={cls.id}
-                className="space-y-4 border-2 border-indigo-200"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <AppBadge variant="primary">Class Teacher</AppBadge>
-                    <h3 className="text-2xl font-black text-gray-900 uppercase mt-1">
-                      Class {cls.name}
-                    </h3>
-                    <p className="text-xs text-gray-500 font-semibold mt-0.5">
-                      Enrolled: {cls.studentCount} Students
-                    </p>
-                  </div>
-
-                  <div className="text-right space-y-1">
-                    <AppStatusPill
-                      status={attendance.total > 0 ? "success" : "warning"}
-                      label={attendance.total > 0 ? "Marked Today" : "Pending"}
-                      size="sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 pt-2 border-t border-gray-100">
-                  <AppButton
-                    fullWidth
-                    size="sm"
-                    onClick={() =>
-                      navigate("/attendance", { state: { classId: cls.id } })
-                    }
-                  >
-                    Mark Attendance
-                  </AppButton>
-                  <AppButton
-                    fullWidth
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      navigate("/teacher/timetable", {
-                        state: { classId: cls.id },
-                      })
-                    }
-                  >
-                    Schedule
-                  </AppButton>
-                </div>
-              </AppCard>
-            ))}
-          </div>
-        </AppSection>
-      )}
-
-      {/* Assigned Classes */}
-      <AppSection title="All Assigned Classes">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {assignedClasses.map((cls) => {
-            const isCT = classTeacherOf.some(
-              (ct) => ct.id.toString() === cls.id.toString(),
-            );
-            return (
-              <AppCard key={cls.id} className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <AppBadge variant={isCT ? "primary" : "neutral"}>
-                    {isCT ? "Class Teacher" : "Subject Teacher"}
-                  </AppBadge>
-                  <span className="text-xs text-gray-400 font-bold">
-                    {cls.studentCount} Students
-                  </span>
-                </div>
-
-                <h4 className="text-xl font-black text-gray-900 uppercase">
-                  Class {cls.name}
-                </h4>
-
-                <div className="pt-2 border-t border-gray-100">
-                  <AppButton
-                    size="xs"
-                    variant="secondary"
-                    fullWidth
-                    onClick={() =>
-                      navigate("/teacher/timetable", {
-                        state: { classId: cls.id },
-                      })
-                    }
-                  >
-                    View Class Schedule
-                  </AppButton>
-                </div>
-              </AppCard>
-            );
-          })}
-        </div>
-      </AppSection>
-
-      {/* Teacher Extended Absence Detailed Modal */}
-      <AppModal
-        isOpen={isTeacherModalOpen}
-        onClose={() => setIsTeacherModalOpen(false)}
-        title="⚠ Extended Absence Warning (>7 Working Days)"
-        size="lg"
-      >
-        <div className="space-y-4">
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 font-semibold flex items-center justify-between">
-            <span>Students in your assigned classes marked absent for 8+ consecutive working days.</span>
-            <span className="font-extrabold">{teacherExtendedAbsenceData?.totalAlertCount || 0} Affected Students</span>
-          </div>
-
-          <div className="max-h-96 overflow-y-auto space-y-2">
-            {(teacherExtendedAbsenceData?.students || []).map((st, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 bg-white border border-gray-100 rounded-xl flex items-center justify-between shadow-2xs hover:bg-gray-50 transition-colors"
-              >
-                <div>
-                  <div className="font-bold text-gray-900 text-sm">{st.studentName}</div>
-                  <div className="text-xs text-gray-500 font-medium">
-                    Class: <span className="font-semibold text-gray-700">{st.className}</span> • Roll No: <span className="font-semibold text-gray-700">{st.rollNo}</span>
-                  </div>
-                  <div className="text-[11px] text-gray-400 mt-0.5">
-                    Last Present Date: <span className="font-semibold text-gray-600">{st.lastPresentDate}</span>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className={cn(
-                    "px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider block",
-                    st.severity === "critical"
-                      ? "bg-rose-100 text-rose-700 border border-rose-200"
-                      : "bg-amber-100 text-amber-800 border border-amber-200"
-                  )}>
-                    {st.absenceStreak} Days Absent
-                  </span>
-                </div>
-              </div>
-            ))}
-
-            {(!teacherExtendedAbsenceData?.students || teacherExtendedAbsenceData.students.length === 0) && (
-              <div className="p-8 text-center text-gray-500 font-medium">
-                No students currently have extended consecutive absences in your assigned classes.
               </div>
             )}
           </div>

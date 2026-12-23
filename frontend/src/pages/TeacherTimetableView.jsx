@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import {
   Calendar,
@@ -12,12 +12,14 @@ import {
 import Button from "../components/ui/Button";
 import { TableSkeleton } from "../components/ui/Skeleton";
 import { useToast } from "../context/ToastContext";
+import { useAuth } from "../context/AuthContext";
+import TeacherMyClasses from "../components/teacher-portal/TeacherMyClasses";
 import api from "../services/api";
 import { cn } from "../utils/cn";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
-const TeacherTimetableView = () => {
+const LegacyTeacherTimetableView = () => {
   const { addToast } = useToast();
   const [assignedClasses, setAssignedClasses] = useState([]);
   const [selectedClass, setSelectedClass] = useState("");
@@ -44,7 +46,7 @@ const TeacherTimetableView = () => {
             setSelectedClass(classData[0]._id);
           }
         }
-      } catch (error) {
+      } catch {
         addToast("Failed to load assigned classes", "error");
       } finally {
         setLoadingClasses(false);
@@ -319,6 +321,14 @@ const TeacherTimetableView = () => {
       )}
     </div>
   );
+};
+
+const TeacherTimetableView = () => {
+  const { user } = useAuth();
+  if (String(user?.role || "").toLowerCase() === "teacher") {
+    return <TeacherMyClasses />;
+  }
+  return <LegacyTeacherTimetableView />;
 };
 
 export default TeacherTimetableView;

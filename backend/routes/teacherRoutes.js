@@ -1,9 +1,7 @@
-/**
- * Teacher Routes
- * 
- * RESTful CRUD endpoints for the Teacher resource.
+﻿/**
+ * Teacher Portal API routes.
+ * All routes require authentication; management endpoints are admin-only.
  */
-
 const express = require('express');
 const router = express.Router();
 const {
@@ -14,22 +12,23 @@ const {
   deleteTeacher,
   getTeacherDashboardStats,
   getMyClass,
+  getMyProfile,
 } = require('../controllers/teacherController');
 const { protect, authorize } = require('../middleware/auth');
 
-// Dashboard stats for the current logged-in teacher
-router.get('/dashboard/stats', protect, getTeacherDashboardStats);
+router.use(protect);
 
-// Get the class(es) where the logged-in teacher is the Class Teacher
-router.get('/my-class', protect, authorize('teacher'), getMyClass);
+router.get('/me', authorize('teacher'), getMyProfile);
+router.get('/dashboard/stats', authorize('teacher'), getTeacherDashboardStats);
+router.get('/my-class', authorize('teacher'), getMyClass);
 
-// GET    /api/teachers        → List all teachers (supports ?subject=&isActive=&page=&limit=)
-// POST   /api/teachers        → Create a new teacher
-router.route('/').get(getAllTeachers).post(createTeacher);
+router.route('/')
+  .get(authorize('admin'), getAllTeachers)
+  .post(authorize('admin'), createTeacher);
 
-// GET    /api/teachers/:id    → Get one teacher
-// PUT    /api/teachers/:id    → Update a teacher
-// DELETE /api/teachers/:id    → Soft-delete a teacher
-router.route('/:id').get(getTeacherById).put(updateTeacher).delete(deleteTeacher);
+router.route('/:id')
+  .get(authorize('admin'), getTeacherById)
+  .put(authorize('admin'), updateTeacher)
+  .delete(authorize('admin'), deleteTeacher);
 
 module.exports = router;

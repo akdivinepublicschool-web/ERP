@@ -17,6 +17,9 @@ const {
   getFeeReport,
   addCustomFee,
   deleteCustomFee,
+  getFeeWaiverStudents,
+  createFeeWaiver,
+  deactivateFeeWaiver,
 } = require('../controllers/feeController');
 const { protect, isAdmin } = require('../middleware/auth');
 
@@ -26,7 +29,7 @@ router.use(protect);
 // Isolated Read-Only Fee Report Endpoint
 router.get('/reports', getFeeReport);
 
-// GET /api/fees/student/:studentId → Month-wise fee status
+// GET /api/fees/student/:studentId -> Month-wise fee status
 router.get('/student/:studentId', getStudentFeesByMonth);
 
 router.get('/receipt/:transactionId', downloadReceipt);
@@ -36,6 +39,9 @@ router.get('/pending-students', getPendingFeesStudents);
 router.get('/monthly-summary', getMonthlyFinancialSummary);
 
 router.use(isAdmin); // Restrict to admin role for direct financial edits
+router.get('/waivers', getFeeWaiverStudents);
+router.post('/waivers', createFeeWaiver);
+router.patch('/waivers/:waiverId/deactivate', deactivateFeeWaiver);
 
 // Custom Fee routes (Admin restricted)
 router.post('/custom', addCustomFee);

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from "react";
+﻿import React, { Suspense, lazy, useEffect } from "react";
 import { listenForForegroundMessages, isPushSupported } from "./services/firebase";
 import {
   BrowserRouter as Router,
@@ -23,6 +23,7 @@ const TeacherManagement = lazy(() => import("./pages/TeacherManagement"));
 const Attendance = lazy(() => import("./pages/Attendance"));
 const FeeCollection = lazy(() => import("./pages/FeeCollection"));
 const FeeReports = lazy(() => import("./pages/FeeReports"));
+const FeeReportsRegister = lazy(() => import("./pages/FeeReportsRegister"));
 const ClassAttendanceReport = lazy(() => import("./pages/ClassAttendanceReport"));
 const StudentAttendanceDetail = lazy(() => import("./pages/StudentAttendanceDetail"));
 const StudentAttendanceAnalysis = lazy(() => import("./pages/StudentAttendanceAnalysis"));
@@ -34,6 +35,8 @@ const StaffAttendanceAnalysis = lazy(() => import("./pages/StaffAttendanceAnalys
 const StaffCredentials = lazy(() => import("./pages/StaffCredentials"));
 const StaffAttendanceHistory = lazy(() => import("./pages/admin/StaffAttendanceHistory"));
 const MyAttendance = lazy(() => import("./pages/teacher/MyAttendance"));
+const TeacherProfile = lazy(() => import("./pages/teacher/TeacherProfile"));
+const TeacherStudentDirectory = lazy(() => import("./pages/teacher/TeacherStudentDirectory"));
 const AdmissionRequestList = lazy(() => import("./pages/admission/AdmissionRequestList"));
 const AdmissionRequestForm = lazy(() => import("./pages/admission/AdmissionRequestForm"));
 const AdmissionRequestDetails = lazy(() => import("./pages/admission/AdmissionRequestDetails"));
@@ -41,6 +44,7 @@ const AdmissionDirectForm = lazy(() => import("./pages/admission/AdmissionDirect
 const HolidayManagement = lazy(() => import("./pages/admin/HolidayManagement"));
 const NotificationCenter = lazy(() => import("./pages/admin/NotificationCenter"));
 const TeacherHomework = lazy(() => import("./pages/teacher/TeacherHomework"));
+const TeacherNotices = lazy(() => import("./pages/teacher/TeacherNotices"));
 const AdminHomework = lazy(() => import("./pages/admin/AdminHomework"));
 const MarksEntry = lazy(() => import("./pages/MarksEntry"));
 const ExamDashboard = lazy(() => import("./pages/exams/ExamDashboard"));
@@ -331,6 +335,17 @@ function App() {
             />
 
             <Route
+              path="/reports/fees-register"
+              element={
+                <ProtectedRoute allowedRoles={["admin"]}>
+                  <Layout>
+                    <FeeReportsRegister />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
               path="/reports/attendance"
               element={
                 <ProtectedRoute>
@@ -518,11 +533,33 @@ function App() {
             />
 
             <Route
-              path="/admin/notifications"
+path="/admin/notifications"
               element={
                 <ProtectedRoute allowedRoles={["admin"]}>
                   <Layout>
                     <NotificationCenter />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/teacher/students"
+              element={
+                <ProtectedRoute allowedRoles={["teacher"]}>
+                  <Layout>
+                    <TeacherStudentDirectory />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/teacher/profile"
+              element={
+                <ProtectedRoute allowedRoles={["teacher"]}>
+                  <Layout>
+                    <TeacherProfile />
                   </Layout>
                 </ProtectedRoute>
               }
@@ -557,6 +594,15 @@ function App() {
                   <Layout>
                     <AdminHomework />
                   </Layout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/teacher/notices"
+              element={
+                <ProtectedRoute allowedRoles={["teacher"]}>
+                  <TeacherNotices />
                 </ProtectedRoute>
               }
             />

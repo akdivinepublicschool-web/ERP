@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Fee Controller
  * 
  * Handles fee inquiries and payment recordings.
@@ -10,11 +10,59 @@ const feeService = require('../services/feeService');
 const logger = require('../utils/logger');
 const { generateFeeReceipt } = require('../utils/pdfGenerator');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
+const feeWaiverService = require('../services/feeWaiverService');
+const FeeWaiver = require('../models/FeeWaiver');
 
 /**
  * @desc    Get student fee summary
  * @route   GET /api/fees/:classId/:rollNumber
  */
+const getFeeWaiverStudents = async (req, res, next) => {
+  try {
+    const now = new Date();
+    const startYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+    const academicYear = String(req.query.academicYear || `${startYear}-${startYear + 1}`);
+    const result = await feeWaiverService.getActiveFullWaivers({
+      academicYear,
+      page: req.query.page,
+      limit: req.query.limit,
+      search: req.query.search,
+    });
+    return successResponse(res, result, 'Active 100% fee-waiver students fetched successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+const createFeeWaiver = async (req, res, next) => {
+  try {
+    const { studentId, academicYear, effectiveFrom, effectiveUntil, remarks } = req.body;
+    if (!studentId || !academicYear || !effectiveFrom) {
+      return errorResponse(res, 'Student, academic session and effective-from date are required', 400);
+    }
+    const waiver = await feeWaiverService.createFullWaiver({
+      studentId, academicYear, effectiveFrom, effectiveUntil, remarks, userId: req.user?._id,
+    });
+    return successResponse(res, waiver, '100% full fee waiver recorded successfully', 201);
+  } catch (error) {
+    return errorResponse(res, error.message || 'Unable to create fee waiver', 400);
+  }
+};
+
+const deactivateFeeWaiver = async (req, res, next) => {
+  try {
+    const waiver = await FeeWaiver.findByIdAndUpdate(
+      req.params.waiverId,
+      { $set: { status: 'Inactive', updatedBy: req.user?._id } },
+      { new: true, runValidators: true }
+    );
+    if (!waiver) return errorResponse(res, 'Fee waiver record not found', 404);
+    return successResponse(res, waiver, 'Fee waiver marked inactive successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getFeeDetails = async (req, res, next) => {
   try {
     const { classId, rollNumber } = req.params;
@@ -22,9 +70,9 @@ const getFeeDetails = async (req, res, next) => {
     const details = await feeService.getStudentFeeDetails(classId, rollNumber, academicYear || '2026-2027');
     return successResponse(res, details, 'Fee details fetched successfully');
   } catch (error) {
-    if (error.message.includes('not found')) {
-      return errorResponse(res, error.message, 404);
-    }
+    if (error.message.includes('not found')) return errorResponse(res, error.message, 404);
+    if (error.message.includes('Multiple students match')) return errorResponse(res, error.message, 409);
+    if (error.message.startsWith('Please enter')) return errorResponse(res, error.message, 400);
     next(error);
   }
 };
@@ -35,75 +83,59 @@ const getFeeDetails = async (req, res, next) => {
  */
 const recordPayment = async (req, res, next) => {
   try {
-    const { 
-      studentId, 
-      amount, 
-      type, 
-      transactionId, 
-      remarks, 
-      dueDate,
-      month,
-      academicYear,
-      paymentMode,
-      includeTransport,
-      selectedCustomFeeIds
+    const {
+      studentId, amount, type, transactionId, remarks, dueDate, month,
+      academicYear, paymentMode, includeTransport, selectedCustomFeeIds
     } = req.body;
 
-    // Log request for debugging
     logger.info(`Payment Request: ${JSON.stringify(req.body)}`);
-
     const missingFields = [];
     if (!studentId) missingFields.push('studentId');
     if (!amount) missingFields.push('amount');
     if (!type) missingFields.push('type');
     if (!month) missingFields.push('month');
     if (!academicYear) missingFields.push('academicYear');
-
-    if (missingFields.length > 0) {
-      return errorResponse(res, `Missing required fields: ${missingFields.join(', ')}`, 400);
-    }
+    if (missingFields.length) return errorResponse(res, `Missing required fields: ${missingFields.join(', ')}`, 400);
 
     const transaction = await feeService.processPayment(studentId, {
-      amount,
-      type,
-      transactionId,
-      remarks,
-      dueDate,
-      month,
-      academicYear,
-      paymentMode,
-      includeTransport,
-      selectedCustomFeeIds
+      amount, type, transactionId, remarks, dueDate, month, academicYear,
+      paymentMode, includeTransport, selectedCustomFeeIds,
     });
 
-    // Fetch student info first to get class and rollNumber
-    const Student = require('../models/Student');
-    const student = await Student.findById(studentId).populate('class');
+    // A committed payment must remain successful even if receipt generation or
+    // supplementary student refresh fails after the ledger transaction is saved.
+    const postPaymentWarnings = [];
+    let receiptUrl = null;
+    try {
+      const Student = require('../models/Student');
+      const student = await Student.findById(studentId).populate('class');
+      if (!student) throw new Error('Student record could not be refreshed after payment');
+      const studentFeeDetails = await feeService.getStudentFeeDetails(
+        student.class?._id || student.className,
+        student.rollNumber || student.admissionNumber || student.studentId,
+        academicYear
+      );
+      const receiptData = {
+        receiptNumber: transaction.receiptNumber,
+        date: transaction.paymentDate,
+        studentName: student.fullName,
+        class: student.class?.name || student.className || '',
+        rollNumber: student.rollNumber,
+        paidAmount: transaction.amount,
+        dueAmount: studentFeeDetails.feeSummary?.dueFee || 0,
+        paymentMode: paymentMode || transaction.paymentMode || 'CASH'
+      };
+      const pdfResult = await generateFeeReceipt(receiptData);
+      receiptUrl = pdfResult?.downloadUrl || null;
+    } catch (postPaymentError) {
+      logger.error('Payment saved, but receipt/student refresh failed:', postPaymentError);
+      postPaymentWarnings.push('receipt_or_student_refresh_failed');
+    }
 
-    // Fetch updated fee summary
-    const studentFeeDetails = await feeService.getStudentFeeDetails(
-      student.class._id, 
-      student.rollNumber
-    );
-
-    const receiptData = {
-      receiptNumber: transaction.receiptNumber,
-      date: transaction.paymentDate,
-      studentName: student.fullName,
-      class: student.class.name,
-      rollNumber: student.rollNumber,
-      paidAmount: transaction.amount,
-      dueAmount: studentFeeDetails.feeSummary.dueFee,
-      paymentMode: paymentMode || transaction.paymentMode || 'CASH'
-    };
-
-    const pdfResult = await generateFeeReceipt(receiptData);
-
-    return successResponse(res, {
-      transaction,
-      receiptUrl: pdfResult.downloadUrl
-    }, 'Payment recorded and receipt generated successfully', 201);
-
+    return successResponse(res, { transaction, receiptUrl, postPaymentWarnings },
+      postPaymentWarnings.length
+        ? 'Payment recorded successfully; receipt refresh needs attention'
+        : 'Payment recorded successfully', 201);
   } catch (error) {
     next(error);
   }
@@ -150,6 +182,21 @@ const getStudentFeesByMonth = async (req, res, next) => {
     }
 
     const feeService = require('../services/feeService');
+    // Synchronize legacy zero-value PAID months after a student's discount changes.
+    if (student.class) {
+      const Class = require('../models/Class');
+      const studentClass = await Class.findById(student.class).select('tuitionFee');
+      if (studentClass) {
+        await feeService.ensureFeeLedger(student._id, feeLedger.academicYear, studentClass.tuitionFee || 0);
+        const refreshedLedger = await FeeLedger.findById(feeLedger._id);
+        if (refreshedLedger) {
+          feeLedger.monthlyFees = refreshedLedger.monthlyFees;
+          feeLedger.totalFee = refreshedLedger.totalFee;
+          feeLedger.totalPaid = refreshedLedger.totalPaid;
+          feeLedger.pendingAmount = refreshedLedger.pendingAmount;
+        }
+      }
+    }
     const monthlyFeeDueDate = await feeService.getMonthlyFeeDueDate();
     const currentDate = new Date();
 
@@ -163,7 +210,8 @@ const getStudentFeesByMonth = async (req, res, next) => {
         feeLedger.academicYear,
         item.status,
         monthlyFeeDueDate,
-        currentDate
+        currentDate,
+        item.paidAmount
       );
 
       const tuitionPending = item.status === 'EXEMPTED' ? 0 : Math.max(0, item.amount - item.paidAmount);
@@ -527,6 +575,9 @@ const deleteCustomFee = async (req, res, next) => {
 };
 
 module.exports = {
+  getFeeWaiverStudents,
+  createFeeWaiver,
+  deactivateFeeWaiver,
   getFeeDetails,
   recordPayment,
   downloadReceipt,

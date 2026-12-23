@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+﻿import React, { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Calendar,
@@ -31,6 +31,7 @@ import Input from "../components/ui/Input";
 import Skeleton, { TableSkeleton } from "../components/ui/Skeleton";
 import EmptyState from "../components/ui/EmptyState";
 import { useToast } from "../context/ToastContext";
+import TeacherClassAttendance from "../components/teacher-portal/TeacherClassAttendance";
 import { cn } from "../utils/cn";
 import { useAuth } from "../context/AuthContext";
 import schoolConfig from "../config/school";
@@ -165,7 +166,7 @@ const StaffAttendanceCard = React.memo(({ teacher, status, markedAt, isStaffMark
               {fullName}
             </h4>
             <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">
-              Sub: {teacher.subject} • Phone: {teacher.phone}
+              Sub: {teacher.subject} â€¢ Phone: {teacher.phone}
             </p>
           </div>
         </div>
@@ -277,7 +278,7 @@ const StaffAttendanceCard = React.memo(({ teacher, status, markedAt, isStaffMark
 });
 StaffAttendanceCard.displayName = "StaffAttendanceCard";
 
-const Attendance = () => {
+const AdminAttendance = () => {
   const { user } = useAuth();
   const { addToast } = useToast();
   const location = useLocation();
@@ -338,7 +339,6 @@ const Attendance = () => {
   const [attendanceData, setAttendanceData] = useState({});
   const [isMarked, setIsMarked] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [hasExistingRecords, setHasExistingRecords] = useState(false);
 
   // Attendance Session status (draft/submitted/locked)
   const [sessionStatus, setSessionStatus] = useState(null);
@@ -473,7 +473,7 @@ const Attendance = () => {
     }
   };
 
-  // 1. Fetch Classes on Load — scoped by role
+  // 1. Fetch Classes on Load â€” scoped by role
   useEffect(() => {
     if (!user) return;
 
@@ -555,7 +555,6 @@ const Attendance = () => {
 
           if (records.length > 0) {
             setIsMarked(true);
-            setHasExistingRecords(true);
             const markedData = {};
             records.forEach((entry) => {
               if (entry?.student?._id) {
@@ -565,7 +564,6 @@ const Attendance = () => {
             setAttendanceData(markedData);
           } else {
             setIsMarked(false);
-            setHasExistingRecords(false);
             setSessionStatus(null);
             const initialData = {};
             fetchedStudents.forEach((s) => {
@@ -576,7 +574,6 @@ const Attendance = () => {
           }
         } else {
           setIsMarked(false);
-          setHasExistingRecords(false);
           setSessionStatus(null);
           const initialData = {};
           fetchedStudents.forEach((s) => {
@@ -776,7 +773,6 @@ const Attendance = () => {
       if (res.data.success) {
         const wasMarked = isMarked;
         setIsMarked(true);
-        setHasExistingRecords(true);
         setIsEditing(false);
         setSessionStatus('submitted');
         addToast(wasMarked ? "Attendance updated successfully" : "Attendance saved successfully", "success");
@@ -844,9 +840,9 @@ const Attendance = () => {
     return d.toLocaleDateString("en-US", { weekday: "narrow" });
   };
 
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // EXPORT CONSTANTS
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const SCHOOL_NAME = schoolConfig.name;
   const SCHOOL_ADDRESS = schoolConfig.address;
   const SCHOOL_TAGLINE = schoolConfig.tagline;
@@ -855,9 +851,9 @@ const Attendance = () => {
 
   const monthLabel = months.find((m) => m.value === selectedMonth)?.label || "";
 
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // STATUS HELPERS FOR EXPORT
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const getStatusChar = (status) => {
     if (!status) return "-";
     switch (status.toLowerCase()) {
@@ -870,12 +866,12 @@ const Attendance = () => {
     }
   };
 
-  // ─────────────────────────────────────────────────────────
-  // EXPORT TO PDF — shared renderer
-  // ─────────────────────────────────────────────────────────
-  // ─────────────────────────────────────────────────────────
-  // EXPORT TO PDF — shared renderer
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // EXPORT TO PDF â€” shared renderer
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // EXPORT TO PDF â€” shared renderer
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const buildAttendancePDF = (rows, type) => {
     // Landscape A4 Page Dimensions (in mm)
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -917,7 +913,7 @@ const Attendance = () => {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
       doc.setTextColor(148, 163, 184); // slate-400
-      doc.text([SCHOOL_ADDRESS, SCHOOL_TAGLINE].filter(Boolean).join('  •  '), margin, 18);
+      doc.text([SCHOOL_ADDRESS, SCHOOL_TAGLINE].filter(Boolean).join('  â€¢  '), margin, 18);
 
       // Top Right: ERP System Label
       doc.setFont("helvetica", "bold");
@@ -1222,7 +1218,7 @@ const Attendance = () => {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
         doc.setTextColor(255, 255, 255);
-        doc.text(`${SCHOOL_NAME.toUpperCase()}  •  ${reportGroupLabel}`, margin, 10);
+        doc.text(`${SCHOOL_NAME.toUpperCase()}  â€¢  ${reportGroupLabel}`, margin, 10);
 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
@@ -1257,7 +1253,7 @@ const Attendance = () => {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(7);
       doc.setTextColor(100, 116, 139);
-      doc.text(`${SCHOOL_NAME} ERP System  •  Attendance Management Report`, margin, footerY);
+      doc.text(`${SCHOOL_NAME} ERP System  â€¢  Attendance Management Report`, margin, footerY);
 
       doc.setFont("helvetica", "normal");
       doc.text(`Generated: ${generatedAt}`, pageW / 2, footerY, { align: "center" });
@@ -1269,9 +1265,9 @@ const Attendance = () => {
     return doc;
   };
 
-  // ─────────────────────────────────────────────────────────
-  // EXPORT TO PDF — Student
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // EXPORT TO PDF â€” Student
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const exportStudentPDF = async () => {
     if (!studentHistory.length) return;
     setExportLoading("pdf-student");
@@ -1305,9 +1301,9 @@ const Attendance = () => {
     }
   };
 
-  // ─────────────────────────────────────────────────────────
-  // EXPORT TO PDF — Staff
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // EXPORT TO PDF â€” Staff
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const exportStaffPDF = async () => {
     if (!staffHistory.length) return;
     setExportLoading("pdf-staff");
@@ -1340,9 +1336,9 @@ const Attendance = () => {
     }
   };
 
-  // ─────────────────────────────────────────────────────────
-  // EXPORT TO EXCEL — shared builder
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // EXPORT TO EXCEL â€” shared builder
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const buildAttendanceExcel = (rows, type) => {
     const totalDays = getDaysInMonth(selectedMonth, selectedYear);
     const wb = XLSX.utils.book_new();
@@ -1354,8 +1350,8 @@ const Attendance = () => {
     ];
     const subTitleRow = [
       type === "student"
-        ? `Student Attendance Report — ${monthLabel} ${selectedYear}  |  Class: ${classes.find((c) => c._id === selectedClass)?.name || ""}`
-        : `Staff Attendance Report — ${monthLabel} ${selectedYear}`,
+        ? `Student Attendance Report â€” ${monthLabel} ${selectedYear}  |  Class: ${classes.find((c) => c._id === selectedClass)?.name || ""}`
+        : `Staff Attendance Report â€” ${monthLabel} ${selectedYear}`,
       ...Array(totalDays + 4).fill(""),
     ];
     const addressRow = [
@@ -1407,9 +1403,9 @@ const Attendance = () => {
     return wb;
   };
 
-  // ─────────────────────────────────────────────────────────
-  // EXPORT TO EXCEL — Student
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // EXPORT TO EXCEL â€” Student
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const exportStudentExcel = async () => {
     if (!studentHistory.length) return;
     setExportLoading("excel-student");
@@ -1443,9 +1439,9 @@ const Attendance = () => {
     }
   };
 
-  // ─────────────────────────────────────────────────────────
-  // EXPORT TO EXCEL — Staff
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // EXPORT TO EXCEL â€” Staff
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const exportStaffExcel = async () => {
     if (!staffHistory.length) return;
     setExportLoading("excel-staff");
@@ -1477,9 +1473,9 @@ const Attendance = () => {
       setExportLoading(null);
     }
   };
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // END EXPORT FUNCTIONS
-  // ─────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   // Status mapping colors & symbols
   const getStatusBadge = (status) => {
@@ -1569,7 +1565,7 @@ const Attendance = () => {
 
   return (
     <div className="space-y-4 md:space-y-8 animate-in fade-in duration-700">
-      {/* Tab Selector — full width, all tabs always visible */}
+      {/* Tab Selector â€” full width, all tabs always visible */}
       <div className="w-full bg-white border border-gray-100 rounded-2xl shadow-sm p-1.5">
         <div className="flex w-full bg-gray-100/80 rounded-xl p-1 gap-1">
           {tabs.map((tab) => {
@@ -1606,7 +1602,7 @@ const Attendance = () => {
         </div>
       </div>
 
-      {/* Teacher Empty State — Not assigned as Class Teacher */}
+      {/* Teacher Empty State â€” Not assigned as Class Teacher */}
       {user?.role === "teacher" && !isClassTeacher ? (
         <div className="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-12 text-center animate-in fade-in slide-in-from-bottom-4 duration-500 my-4">
           <div className="w-20 h-20 mx-auto mb-6 bg-amber-50 rounded-3xl flex items-center justify-center shadow-inner shadow-amber-100/50">
@@ -1663,7 +1659,7 @@ const Attendance = () => {
                 <div className="flex items-center gap-2 px-6 py-3.5 bg-indigo-50/50 border border-indigo-100/50 rounded-2xl">
                   <Shield size={16} className="text-indigo-600" />
                   <span className="text-sm font-black text-indigo-700 uppercase tracking-wider">
-                    My Class — {classes[0].name}
+                    My Class â€” {classes[0].name}
                   </span>
                 </div>
               ) : null}
@@ -1738,7 +1734,7 @@ const Attendance = () => {
           )}
         </div>
 
-        {/* ── Export Buttons for History Tabs ── */}
+        {/* â”€â”€ Export Buttons for History Tabs â”€â”€ */}
         {(activeTab === "student-history" || activeTab === "staff-history") && (
           <div className="flex items-center gap-2 w-full sm:w-auto">
             {/* Excel export */}
@@ -1912,7 +1908,7 @@ const Attendance = () => {
             <p className="text-amber-700 text-xs mt-1">
               {holidayInfo.name === 'Sunday'
                 ? "Attendance marking is disabled because this day is a Sunday."
-                : `${holidayInfo.name ? `${holidayInfo.name} — ` : ""}Attendance marking is disabled because this day is marked as a holiday.`}
+                : `${holidayInfo.name ? `${holidayInfo.name} â€” ` : ""}Attendance marking is disabled because this day is marked as a holiday.`}
             </p>
           </div>
         </div>
@@ -2018,7 +2014,7 @@ const Attendance = () => {
                   Mark presence for{" "}
                   {classes.find((c) => c._id === selectedClass)?.name ||
                     "Class"}{" "}
-                  • {selectedDate}
+                  â€¢ {selectedDate}
                 </p>
               </div>
               <div className="w-full sm:w-64 relative group">
@@ -2258,7 +2254,7 @@ const Attendance = () => {
                   Staff Roster
                 </h3>
                 <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">
-                  Mark presence for active faculty members • {selectedDate}
+                  Mark presence for active faculty members â€¢ {selectedDate}
                 </p>
               </div>
               <div className="w-full sm:w-64 relative group">
@@ -2329,7 +2325,7 @@ const Attendance = () => {
                                       {fullName}
                                     </p>
                                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">
-                                      Subject: {teacher.subject} • Phone:{" "}
+                                      Subject: {teacher.subject} â€¢ Phone:{" "}
                                       {teacher.phone}
                                     </p>
                                   </div>
@@ -2938,9 +2934,9 @@ const Attendance = () => {
       </div>
       )}
 
-      {/* ───────────────────────────────────────────────────────── */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {/* TAB 5: ADMIN LEAVE REQUESTS MANAGEMENT                   */}
-      {/* ───────────────────────────────────────────────────────── */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {activeTab === "leave-requests" && (() => {
         const safeAdminLeaves = Array.isArray(adminLeaves) ? adminLeaves : [];
 
@@ -3243,4 +3239,21 @@ const Attendance = () => {
   );
 };
 
+
+
+const Attendance = () => {
+  const { user } = useAuth();
+  if (String(user?.role || "").toLowerCase() === "teacher") {
+    return <TeacherClassAttendance />;
+  }
+  return <AdminAttendance />;
+};
+
 export default Attendance;
+
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
